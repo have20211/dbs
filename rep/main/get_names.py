@@ -1,4 +1,10 @@
+import os
+import sys
+import django
 from django.db import connection
+sys.path.append('E:\\python\\rep')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'rep.settings')
+django.setup()
 
 def all_name():
         with connection.cursor() as cursor:
@@ -12,3 +18,4 @@ def all_name():
             a = [dat[0] for dat in data]
             
         return a
+

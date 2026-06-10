@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Навигационная панель</title>
+    <title>Навигационная панель с SQL консолью</title>
     <style>
         * {
             margin: 0;
@@ -12,217 +12,916 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             display: flex;
             height: 100vh;
-            background: #f5f5f5;
+            background: #fafafa;
+            overflow: hidden;
         }
 
         .sidebar {
-            width: 280px;
-            background: black;
-            color: white;
+            width: 260px;
+            background: #1a1a1a;
+            color: #fff;
             display: flex;
             flex-direction: column;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-            overflow-y: auto;
+            overflow: hidden;
+            flex-shrink: 0;
         }
 
         .sidebar-header {
-            padding: 25px 20px;
-            text-align: center;
-            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding: 24px 20px 16px;
+            border-bottom: 1px solid #333;
+            flex-shrink: 0;
         }
 
         .sidebar-header h2 {
-            font-size: 1.3rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            color: #999;
+        }
+
+        .search-container {
+            padding: 12px 16px;
+            flex-shrink: 0;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            background: #2a2a2a;
+            border: 1px solid #333;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 0.8rem;
+            outline: none;
+            transition: 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: #555;
+            background: #303030;
+        }
+
+        .search-input::placeholder {
+            color: #666;
         }
 
         .nav-links {
             flex: 1;
-            padding: 20px 0;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .nav-links::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .nav-links::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .nav-links::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 2px;
+        }
+
+        .nav-item {
+            display: block;
+        }
+
+        .nav-item.hidden {
+            display: none;
         }
 
         .nav-link {
             display: block;
-            margin: 8px 15px;
-            padding: 12px 20px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 8px;
+            padding: 10px 20px;
             text-decoration: none;
-            color: white;
-            transition: all 0.3s ease;
+            color: #ccc;
+            transition: 0.2s ease;
             cursor: pointer;
-            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 0.85rem;
+            border-left: 2px solid transparent;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: none;
+            border-top: none;
+            border-right: none;
+            border-bottom: none;
+            width: 100%;
+            text-align: left;
         }
 
         .nav-link:hover {
-            background: rgba(255,255,255,0.25);
-            transform: translateX(5px);
+            background: #252525;
+            color: #fff;
+            border-left-color: #555;
         }
 
         .nav-link.active {
-            background: rgba(255,255,255,0.3);
-            border-left: 4px solid #ffd700;
+            background: #252525;
+            color: #fff;
+            border-left-color: #888;
         }
 
-        .content {
+        .no-results {
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 0.8rem;
+            display: none;
+        }
+
+        .no-results.show {
+            display: block;
+        }
+
+        .main-content {
             flex: 1;
             display: flex;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            flex-direction: column;
+            overflow: hidden;
+            background: #fafafa;
         }
 
-        .welcome-box {
-            text-align: center;
-            background: white;
-            padding: 60px 80px;
-            border-radius: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        .content-top {
+            flex: 1;
+            display: flex;
+            padding: 16px 16px 8px 16px;
+            overflow: hidden;
+            min-height: 0;
         }
 
-        .welcome-box h1 {
-            font-size: 3rem;
-            color: #667eea;
-            margin-bottom: 20px;
-        }
-
-        .welcome-box p {
-            font-size: 1.5rem;
-            color: #333;
-            margin-top: 20px;
-        }
-
-        .clicked-name {
-            color: #764ba2;
-            font-weight: bold;
-            background: #f0f0f0;
-            padding: 10px 20px;
-            border-radius: 10px;
-            display: inline-block;
-            margin-top: 15px;
-        }
-        .table-wrapper {
+        .box {
             width: 100%;
-            overflow-x: auto;
-            overflow-y: auto;
-            max-height: 80vh;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .table-wrapper {
+            flex: 1;
+            overflow: auto;
+            width: 100%;
+        }
+
+        .table-wrapper::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .table-wrapper::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 3px;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 14px;
+            font-size: 0.8rem;
+            min-width: 100%;
         }
 
         th {
-            background: #34495e;
-            color: white;
-            padding: 12px 10px;
+            background: #f5f5f5;
+            color: #333;
+            font-weight: 500;
+            padding: 10px 12px;
             text-align: left;
             position: sticky;
             top: 0;
             white-space: nowrap;
+            border-bottom: 1px solid #e5e5e5;
+            z-index: 10;
         }
 
         td {
-            padding: 10px;
-            border-bottom: 1px solid #ddd;
-            text-align: left;
+            padding: 8px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
-        tr:hover {
-            background: #f0f0f0;
+        td:hover {
+            background: #f9f9f9;
+            overflow: visible;
+            white-space: normal;
+            word-break: break-all;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-radius: 2px;
         }
-        ul {
-            list-style: none;
-            padding: 0;
+
+        tr:last-child td {
+            border-bottom: none;
         }
-        li {
-            padding: 8px;
-            border-bottom: 1px solid #ddd;
-        }
-        .header {
-            font-weight: bold;
-            background: #34495e;
-            color: white;
-            padding: 10px;
-        }
-        .row {
+
+        .resize-container {
+            padding: 0 16px;
+            flex-shrink: 0;
             display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        .col {
+
+        .resize-handle {
             flex: 1;
-            padding: 8px;
+            height: 4px;
+            background: #ddd;
+            cursor: ns-resize;
+            border-radius: 2px;
+            transition: background 0.2s;
         }
-         .table-wrapper {
-            overflow-x: auto;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+
+        .resize-handle:hover {
+            background: #bbb;
         }
-        table {
+
+        .resize-btn {
+            width: 24px;
+            height: 24px;
+            background: #ddd;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #555;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .resize-btn:hover {
+            background: #ccc;
+            color: #333;
+        }
+
+        .resize-btn:active {
+            background: #bbb;
+        }
+
+        .content-bottom {
+            height: 35%;
+            min-height: 200px;
+            max-height: 80%;
+            padding: 0 16px 16px 16px;
+            display: flex;
+            flex-shrink: 0;
+            transition: height 0.1s ease;
+        }
+
+        .sql-console {
+            width: 100%;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .console-header {
+            padding: 8px 12px;
+            background: #252525;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .console-header h3 {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #999;
+            letter-spacing: 0.5px;
+        }
+
+        .console-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .console-size-controls {
+            display: flex;
+            gap: 4px;
+            margin-right: 8px;
+            padding-right: 8px;
+            border-right: 1px solid #444;
+        }
+
+        .size-btn {
+            width: 22px;
+            height: 22px;
+            background: #333;
+            color: #ccc;
+            border: 1px solid #444;
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 0.2s;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .size-btn:hover {
+            background: #444;
+            color: #fff;
+        }
+
+        .size-btn:active {
+            background: #555;
+        }
+
+        .size-btn.current-size {
+            font-size: 9px;
+            min-width: 35px;
+            cursor: default;
+        }
+
+        .size-btn.current-size:hover {
+            background: #333;
+            color: #ccc;
+        }
+
+        .console-btn {
+            padding: 4px 10px;
+            background: #333;
+            color: #ccc;
+            border: 1px solid #444;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: 0.2s ease;
+        }
+
+        .console-btn:hover {
+            background: #444;
+            color: #fff;
+        }
+
+        .console-btn.execute {
+            background: #0d6efd;
+            border-color: #0d6efd;
+            color: #fff;
+        }
+
+        .console-btn.execute:hover {
+            background: #0b5ed7;
+        }
+
+        .sql-input-area {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sql-editor {
+            flex: 1;
+            padding: 10px 12px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            outline: none;
+            resize: none;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            tab-size: 4;
+            min-height: 50px;
+        }
+
+        .sql-editor::placeholder {
+            color: #666;
+        }
+
+        .sql-results {
+            flex: 1;
+            overflow: auto;
+            background: #1e1e1e;
+            border-top: 1px solid #333;
+            display: none;
+        }
+
+        .sql-results.show {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sql-results-header {
+            padding: 6px 12px;
+            background: #252525;
+            border-bottom: 1px solid #333;
+            font-size: 0.7rem;
+            color: #999;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .sql-results-content {
+            flex: 1;
+            overflow: auto;
+        }
+
+        .sql-results-content::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        .sql-results-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sql-results-content::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 2px;
+        }
+
+        .sql-result-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 14px;
+            font-size: 0.75rem;
+            color: #d4d4d4;
         }
-        th {
-            background: #34495e;
-            color: white;
-            padding: 12px;
+
+        .sql-result-table th {
+            background: #2d2d2d;
+            color: #999;
+            font-weight: 500;
+            padding: 6px 10px;
             text-align: left;
             position: sticky;
             top: 0;
+            white-space: nowrap;
+            border-bottom: 1px solid #444;
+            z-index: 5;
         }
-        td {
-            padding: 10px;
-            border-bottom: 1px solid #ddd;
-            text-align: left;
+
+        .sql-result-table td {
+            padding: 5px 10px;
+            border-bottom: 1px solid #2a2a2a;
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #d4d4d4;
         }
-        tr:hover {
-            background: #f0f0f0;
+
+        .sql-result-table tr:hover td {
+            background: #2a2a2a;
+        }
+
+        .sql-error {
+            padding: 12px;
+            color: #f48771;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .sql-success {
+            padding: 12px;
+            color: #89d185;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 30vh;
+                flex-shrink: 0;
+            }
+
+            .main-content {
+                flex: 1;
+            }
+
+            .content-top {
+                flex: 1;
+                padding: 8px 8px 4px 8px;
+            }
+
+            .content-bottom {
+                height: 40%;
+                min-height: 150px;
+                padding: 0 8px 8px 8px;
+            }
+
+            .resize-container {
+                padding: 0 8px;
+            }
+
+            td {
+                max-width: 200px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .sidebar {
+                max-height: 30vh;
+            }
+
+            .nav-link {
+                padding: 8px 16px;
+                font-size: 0.8rem;
+            }
+
+            .content-bottom {
+                height: 45%;
+                min-height: 120px;
+            }
+
+            td {
+                max-width: 150px;
+                font-size: 0.75rem;
+            }
+
+            th {
+                font-size: 0.75rem;
+                padding: 8px 10px;
+            }
         }
     </style>
 </head>
 <body>
     <div class="sidebar">
-        <div class="nav-links">
+        <div class="sidebar-header">
+            <h2>Таблицы</h2>
+        </div>
+        <div class="search-container">
+            <input type="text" class="search-input" placeholder="Поиск таблиц..." id="tableSearch">
+        </div>
+        <div class="nav-links" id="navLinks">
             {% for el in all_name %}
-                <form method="post" action="{% url 'update_name' %}" id="{{ el }}">
-                    {% csrf_token %}
-                    <input type="hidden" name="link_name" value="{{ el }}">
-                    <div class="nav-link" onclick="document.getElementById('{{ el }}').submit();">{{ el }}</div>
-                </form>
+                <div class="nav-item">
+                    <form method="post" action="{% url 'update_name' %}" id="form_{{ forloop.counter }}" style="display: none;">
+                        {% csrf_token %}
+                        <input type="hidden" name="link_name" value="{{ el }}">
+                    </form>
+                    <button type="button" class="nav-link {% if current_name.name == el %}active{% endif %}" 
+                         onclick="document.getElementById('form_{{ forloop.counter }}').submit();"
+                         title="{{ el }}">
+                        {{ el }}
+                    </button>
+                </div>
             {% endfor %}
         </div>
+        <div class="no-results" id="noResults">Ничего не найдено</div>
     </div>
     
-    <div class="content">
-        <div class="box">
-              <table>
-                <thead>
-                    <tr>
-                        {% for col in current_name.column %}
-                        <th>{{ col }}</th>
-                        {% endfor %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in current_name.row %}
-                    <tr>
-                        {% for value in row %}
-                        <td>{{ value }}</td>
-                        {% endfor %}
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div class="main-content">
+        <div class="content-top">
+            <div class="box">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                {% for col in current_name.column %}
+                                <th>{{ col }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in current_name.row %}
+                            <tr>
+                                {% for value in row %}
+                                <td title="{{ value }}">{{ value }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="resize-container">
+            <button class="resize-btn" onclick="resizeConsole(-50)" title="Уменьшить консоль">−</button>
+            <div class="resize-handle" id="resizeHandle"></div>
+            <button class="resize-btn" onclick="resizeConsole(50)" title="Увеличить консоль">+</button>
+        </div>
+
+        <div class="content-bottom" id="contentBottom">
+            <div class="sql-console">
+                <div class="console-header">
+                    <h3>SQL Консоль</h3>
+                    <div class="console-actions">
+                        <div class="console-size-controls">
+                            <button class="size-btn" onclick="setConsoleSize(25)" title="25%">¼</button>
+                            <button class="size-btn" onclick="setConsoleSize(35)" title="35%">⅓</button>
+                            <button class="size-btn" onclick="setConsoleSize(50)" title="50%">½</button>
+                            <button class="size-btn" onclick="setConsoleSize(65)" title="65%">⅔</button>
+                            <button class="size-btn" onclick="setConsoleSize(75)" title="75%">¾</button>
+                            <button class="size-btn current-size" id="currentSize" title="Текущий размер">35%</button>
+                        </div>
+                        <button class="console-btn" onclick="clearConsole()" title="Очистить">✕ Очистить</button>
+                        <button class="console-btn execute" onclick="executeSQL()" title="Выполнить (Ctrl+Enter)">▶ Выполнить</button>
+                    </div>
+                </div>
+                <div class="sql-input-area">
+                    <textarea 
+                        class="sql-editor" 
+                        id="sqlEditor" 
+                        placeholder="Введите SQL запрос...&#10;Например: SELECT * FROM table_name&#10;Нажмите Ctrl+Enter для выполнения"
+                        spellcheck="false"
+                    ></textarea>
+                    <div class="sql-results" id="sqlResults">
+                        <div class="sql-results-header" id="sqlResultsHeader"></div>
+                        <div class="sql-results-content" id="sqlResultsContent"></div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-  
+
+    <script>
+        // Поиск по таблицам
+        document.getElementById('tableSearch').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            const navItems = document.querySelectorAll('.nav-item');
+            const noResults = document.getElementById('noResults');
+            let hasVisibleItems = false;
+
+            navItems.forEach(item => {
+                const navLink = item.querySelector('.nav-link');
+                const tableName = navLink.textContent.toLowerCase();
+                
+                if (searchTerm === '' || tableName.includes(searchTerm)) {
+                    item.classList.remove('hidden');
+                    hasVisibleItems = true;
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+
+            if (!hasVisibleItems && searchTerm !== '') {
+                noResults.classList.add('show');
+            } else {
+                noResults.classList.remove('show');
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const searchInput = document.getElementById('tableSearch');
+                if (document.activeElement === searchInput) {
+                    searchInput.value = '';
+                    searchInput.dispatchEvent(new Event('input'));
+                    searchInput.blur();
+                }
+            }
+        });
+
+        // SQL Console functionality
+        const sqlEditor = document.getElementById('sqlEditor');
+        const sqlResults = document.getElementById('sqlResults');
+        const sqlResultsHeader = document.getElementById('sqlResultsHeader');
+        const sqlResultsContent = document.getElementById('sqlResultsContent');
+        const contentBottom = document.getElementById('contentBottom');
+        const currentSizeBtn = document.getElementById('currentSize');
+        
+        // Сохраняем размер консоли в localStorage
+        let consoleHeight = localStorage.getItem('consoleHeight') || 35;
+        contentBottom.style.height = consoleHeight + '%';
+        updateSizeDisplay();
+
+        // Выполнение SQL по Ctrl+Enter
+        sqlEditor.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                executeSQL();
+            }
+        });
+
+        function executeSQL() {
+            const query = sqlEditor.value.trim();
+            
+            if (!query) {
+                showError('Введите SQL запрос');
+                return;
+            }
+
+            // Показываем индикатор загрузки
+            sqlResults.classList.add('show');
+            sqlResultsHeader.textContent = 'Выполнение...';
+            sqlResultsContent.innerHTML = '<div style="padding: 12px; color: #999;">Выполнение запроса...</div>';
+
+            // Отправляем запрос на сервер
+            fetch('/execute-sql/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: `query=${encodeURIComponent(query)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showError(data.error);
+                } else if (data.results) {
+                    displayResults(data.columns, data.results, data.row_count);
+                } else if (data.message) {
+                    showSuccess(data.message);
+                }
+            })
+            .catch(error => {
+                showError('Ошибка соединения: ' + error.message);
+            });
+        }
+
+        function displayResults(columns, rows, rowCount) {
+            sqlResults.classList.add('show');
+            sqlResultsHeader.textContent = `Результат: ${rowCount} строк`;
+
+            let html = '<table class="sql-result-table"><thead><tr>';
+            columns.forEach(col => {
+                html += `<th>${escapeHtml(col)}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            if (rows.length === 0) {
+                html += '<tr><td colspan="' + columns.length + '" style="text-align: center; color: #666;">Нет данных</td></tr>';
+            } else {
+                rows.forEach(row => {
+                    html += '<tr>';
+                    row.forEach(value => {
+                        let displayValue;
+                        if (value === null || value === 'NULL' || value === 'None') {
+                            displayValue = '<span style="color: #666; font-style: italic;">NULL</span>';
+                        } else {
+                            displayValue = escapeHtml(String(value));
+                        }
+                        html += `<td title="${escapeHtml(String(value))}">${displayValue}</td>`;
+                    });
+                    html += '</tr>';
+                });
+            }
+
+            html += '</tbody></table>';
+            sqlResultsContent.innerHTML = html;
+        }
+
+        function showError(message) {
+            sqlResults.classList.add('show');
+            sqlResultsHeader.textContent = 'Ошибка';
+            sqlResultsContent.innerHTML = `<div class="sql-error">⚠ ${escapeHtml(message)}</div>`;
+        }
+
+        function showSuccess(message) {
+            sqlResults.classList.add('show');
+            sqlResultsHeader.textContent = 'Успешно';
+            sqlResultsContent.innerHTML = `<div class="sql-success">✓ ${escapeHtml(message)}</div>`;
+        }
+
+        function clearConsole() {
+            sqlEditor.value = '';
+            sqlResults.classList.remove('show');
+            sqlResultsContent.innerHTML = '';
+            sqlResultsHeader.textContent = '';
+            sqlEditor.focus();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getCSRFToken() {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                const [name, value] = cookie.trim().split('=');
+                if (name === 'csrftoken') return value;
+            }
+            return '';
+        }
+
+        // Функции масштабирования консоли
+        function setConsoleSize(percent) {
+            consoleHeight = percent;
+            contentBottom.style.height = percent + '%';
+            localStorage.setItem('consoleHeight', percent);
+            updateSizeDisplay();
+        }
+
+        function resizeConsole(delta) {
+            const currentHeight = contentBottom.offsetHeight;
+            const containerHeight = contentBottom.parentElement.offsetHeight;
+            let newPercent = (currentHeight + delta) / containerHeight * 100;
+            
+            // Ограничиваем размер от 15% до 80%
+            newPercent = Math.max(15, Math.min(80, newPercent));
+            consoleHeight = Math.round(newPercent);
+            contentBottom.style.height = consoleHeight + '%';
+            localStorage.setItem('consoleHeight', consoleHeight);
+            updateSizeDisplay();
+        }
+
+        function updateSizeDisplay() {
+            currentSizeBtn.textContent = consoleHeight + '%';
+        }
+
+        // Изменение размера SQL консоли перетаскиванием
+        const resizeHandle = document.getElementById('resizeHandle');
+        let isResizing = false;
+        let startY;
+        let startHeight;
+
+        resizeHandle.addEventListener('mousedown', function(e) {
+            isResizing = true;
+            startY = e.clientY;
+            startHeight = contentBottom.offsetHeight;
+            document.body.style.cursor = 'ns-resize';
+            document.body.style.userSelect = 'none';
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isResizing) return;
+            
+            const deltaY = startY - e.clientY;
+            const containerHeight = contentBottom.parentElement.offsetHeight;
+            let newHeight = startHeight + deltaY;
+            
+            // Ограничиваем размер
+            const minHeight = containerHeight * 0.15;
+            const maxHeight = containerHeight * 0.80;
+            newHeight = Math.max(minHeight, Math.min(maxHeight, newHeight));
+            
+            consoleHeight = Math.round(newHeight / containerHeight * 100);
+            contentBottom.style.height = consoleHeight + '%';
+            updateSizeDisplay();
+        });
+
+        document.addEventListener('mouseup', function() {
+            if (isResizing) {
+                isResizing = false;
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                localStorage.setItem('consoleHeight', consoleHeight);
+            }
+        });
+
+        // Горячие клавиши для масштабирования консоли
+        document.addEventListener('keydown', function(e) {
+            // Alt + ↑ увеличить консоль
+            if (e.altKey && e.key === 'ArrowUp') {
+                e.preventDefault();
+                resizeConsole(50);
+            }
+            // Alt + ↓ уменьшить консоль
+            if (e.altKey && e.key === 'ArrowDown') {
+                e.preventDefault();
+                resizeConsole(-50);
+            }
+            // Alt + 1-5 быстрые размеры
+            if (e.altKey && e.key === '1') {
+                e.preventDefault();
+                setConsoleSize(25);
+            }
+            if (e.altKey && e.key === '2') {
+                e.preventDefault();
+                setConsoleSize(35);
+            }
+            if (e.altKey && e.key === '3') {
+                e.preventDefault();
+                setConsoleSize(50);
+            }
+            if (e.altKey && e.key === '4') {
+                e.preventDefault();
+                setConsoleSize(65);
+            }
+            if (e.altKey && e.key === '5') {
+                e.preventDefault();
+                setConsoleSize(75);
+            }
+        });
+    </script>
 </body>
 </html>

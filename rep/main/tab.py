@@ -15,7 +15,7 @@ class Table():
 
     def debug(self):
         with connection.cursor() as cursor:
-            query = f"SELECT TOP 100 * FROM {self.name}"
+            query = f"SELECT TOP 100 dbo.f_MultiLanguageStringToStringByLanguage1({col[i]}, 25) FROM {self.name}"
             cursor.execute(query)
             rows = cursor.fetchall()
             
@@ -38,21 +38,24 @@ class Table():
             """)
             data = cursor.fetchall()
             a = [dat[0] for dat in data]
-
             return a
         
     def get_row(self, col):
-        res = []
+        names = []
         for i in range(len(col)):
             with connection.cursor() as cursor:
                 cursor.execute(f"""
                     SELECT TOP 100 dbo.f_MultiLanguageStringToStringByLanguage1({col[i]}, 25) FROM {self.name}
-                """) 
-                data = cursor.fetchall()
-                a = [dat[0] for dat in data]
-            res.append(a)
-        return res
-
+                """)
+                lst = [row[0] for row in cursor.fetchall()]
+                names.append(lst)
+        new_lst = []
+        for i in range(len(names[0])):
+            data = []
+            for p in range(len(names)):
+                data.append(names[p][i])
+            new_lst.append(data)
+        return new_lst
         
     def ret(self):
         q = {
@@ -61,7 +64,3 @@ class Table():
             'row': self.row
         }
         return q
-    
-    
-    
-print(Table('AlcoDeclarationStates').debug())
